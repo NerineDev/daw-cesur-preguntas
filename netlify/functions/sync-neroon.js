@@ -30,8 +30,7 @@ exports.handler = async function(event) {
     const subjects = await subjectsRes.json();
     const dawAndalucia = subjects.filter(subject =>
       subject.courseId === 1 &&
-      normalize(subject.name).includes('ANDALUC') &&
-      !normalize(subject.name).includes('MULTIPLATAFORMA')
+      (subject.communityId === 1 || normalize(subject.community).includes('ANDALUC'))
     );
 
     const all = [];
@@ -48,7 +47,7 @@ exports.handler = async function(event) {
         statement: q.statement,
         options: q.options,
         correct_answer: q.correctAnswer,
-        subject_name: data.subjectName || subject.name,
+        subject_name: data.subjectName || `${subject.name} - ${subject.community}`,
         subject_id: subject.id
       }));
     }
