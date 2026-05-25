@@ -82,6 +82,7 @@
   .browse-item .opt-row { font-size: 12px; padding: 5px 10px; border-radius: 5px; color: var(--muted); }
   .browse-item .opt-row.correct-opt { background: var(--green-soft); color: var(--green); }
   .browse-item .subj-tag { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .browse-item .memory-lock { margin-top: 12px; }
   .divider { height: 1px; background: var(--border); margin: 32px 0; }
   .section-title { font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
   .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 16px; }
@@ -328,6 +329,7 @@ function renderBrowse() {
       <div class="subj-tag">${escapeHtml(stripCommunity(q.subject_name))}</div>
       <div class="q">${escapeHtml(q.statement)}</div>
       <div class="opts">${q.options.map(o=>`<div class="opt-row ${o===q.correct_answer?'correct-opt':''}">${o===q.correct_answer?'✓ ':''}${escapeHtml(o)}</div>`).join('')}</div>
+      ${renderMemoryLock(q)}
     </div>`).join('');
   return `<div class="fade-in">
     <div class="header"><h1>DAW <span>Andalucía</span> · Banco</h1><div class="breadcrumb">${filtered.length} preguntas · mostrando ${start+1}–${Math.min(start+PAGE_SIZE,filtered.length)}</div></div>
