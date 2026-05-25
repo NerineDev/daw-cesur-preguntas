@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAW Andalucía · Tests</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f; --surface: #16161a; --surface2: #1e1e24;
+    --border: #2a2a35; --text: #e8e8f0; --muted: #6b6b80;
+    --accent: #7c6af7; --accent-soft: rgba(124,106,247,0.12);
+    --green: #4ade80; --green-soft: rgba(74,222,128,0.12);
+    --red: #f87171; --red-soft: rgba(248,113,113,0.12);
+    --mono: "DM Mono", monospace; --sans: "DM Sans", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .app { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  .header { margin-bottom: 40px; }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header h1 span { color: var(--accent); }
+  .breadcrumb { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+  .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .subject-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; cursor: pointer; transition: all 0.15s ease; display: flex; flex-direction: column; gap: 6px; }
+  .subject-card:hover { border-color: var(--accent); background: var(--surface2); transform: translateY(-1px); }
+  .subject-card .name { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .subject-card .count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .subject-all { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 14px 18px; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .subject-all:hover { border-color: var(--accent); }
+  .subject-all span { font-size: 13px; color: var(--muted); }
+  .subject-all strong { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 8px; border: none; font-family: var(--sans); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6a58e8; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .progress-bar { height: 2px; background: var(--border); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+  .progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-label span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .score-live .ok { color: var(--green); }
+  .score-live .ko { color: var(--red); }
+  .question-text { font-size: 17px; font-weight: 400; line-height: 1.55; margin-bottom: 20px; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 14px 18px; cursor: pointer; transition: all 0.15s ease; font-size: 14px; line-height: 1.4; text-align: left; display: flex; align-items: center; gap: 14px; width: 100%; color: var(--text); }
+  .option .key { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 14px; flex-shrink: 0; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--surface2); }
+  .option.correct { border-color: var(--green); background: var(--green-soft); }
+  .option.correct .key { color: var(--green); }
+  .option.wrong { border-color: var(--red); background: var(--red-soft); }
+  .option.wrong .key { color: var(--red); }
+  .option.disabled { cursor: default; }
+  .feedback { margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .feedback.correct-fb { background: var(--green-soft); color: var(--green); }
+  .feedback.wrong-fb { background: var(--red-soft); color: var(--red); }
+  .memory-lock { margin-top: 10px; padding: 14px 16px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); }
+  .memory-lock .lock-label { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .memory-lock .lock-text { font-size: 13px; line-height: 1.45; color: var(--text); }
+  .results-score { text-align: center; padding: 40px 0 32px; }
+  .score-big { font-size: 72px; font-weight: 300; font-family: var(--mono); line-height: 1; letter-spacing: -2px; }
+  .score-big .denom { font-size: 32px; color: var(--muted); }
+  .score-label { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .score-grade { display: inline-block; margin-top: 16px; padding: 4px 14px; border-radius: 20px; font-family: var(--mono); font-size: 12px; font-weight: 500; }
+  .grade-pass { background: var(--green-soft); color: var(--green); }
+  .grade-fail { background: var(--red-soft); color: var(--red); }
+  .review-list { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; }
+  .review-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .review-item .q { font-size: 13px; margin-bottom: 8px; line-height: 1.4; }
+  .review-item .your { font-size: 12px; color: var(--red); }
+  .review-item .right { font-size: 12px; color: var(--green); }
+  .review-item .lock-mini { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.4; color: var(--text); }
+  .review-item .label { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-right: 6px; }
+  .browse-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter-btn { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-family: var(--sans); cursor: pointer; transition: all 0.15s; }
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .browse-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 8px; }
+  .browse-item .q { font-size: 14px; margin-bottom: 10px; line-height: 1.4; }
+  .browse-item .opts { display: flex; flex-direction: column; gap: 4px; }
+  .browse-item .opt-row { font-size: 12px; padding: 5px 10px; border-radius: 5px; color: var(--muted); }
+  .browse-item .opt-row.correct-opt { background: var(--green-soft); color: var(--green); }
+  .browse-item .subj-tag { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .divider { height: 1px; background: var(--border); margin: 32px 0; }
+  .section-title { font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+  .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 16px; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .loading-text { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .loading-sub { font-family: var(--mono); font-size: 11px; color: var(--border); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .refresh-row { display: flex; align-items: center; gap: 10px; }
+  .refresh-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 14px; transition: color 0.15s; padding: 4px; }
+  .refresh-btn:hover { color: var(--accent); }
+  .last-updated { font-family: var(--mono); font-size: 10px; color: var(--border); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .fade-in { animation: fadeIn 0.2s ease forwards; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const SUPABASE_URL = 'https://qailorsqoeqmrpsydmkx.supabase.co';
+const ANON_KEY     = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhaWxvcnNxb2VxbXJwc3lkbWt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1NDU2ODAsImV4cCI6MjA5NTEyMTY4MH0.Ik7VRyHfQWEIXCp5OkG2vJsKm1KnpCEpuSTCXVlMiec';
+const SHORT_NAMES  = {6:'Despliegue Web',12:'HLC (Blockchain)',15:'Inglés',16:'Entorno Servidor',17:'Diseño Interfaces',27:'Entorno Cliente',30:'Itinerario Empleab.'};
+const EXAM_SIZE = 40;
+const PAGE_SIZE = 20;
+
+let QUESTIONS = [], SUBJECTS = [], lastUpdated = null;
+let state = { screen:'loading', subjectFilter:null, examQuestions:[], currentIdx:0, answers:[], selected:null, browsePage:0, browseSubject:null, syncStatus:null };
+
+async function loadQuestions() {
+  state.screen = 'loading'; render();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/questions?select=*&limit=2000`, {
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${ANON_KEY}` }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    QUESTIONS = await res.json();
+    const ids = [...new Set(QUESTIONS.map(q => q.subject_id))].sort((a,b)=>a-b);
+    SUBJECTS = ids.map(id => {
+      const qs = QUESTIONS.filter(q => q.subject_id === id);
+      return { id, short: SHORT_NAMES[id] || 'Asignatura '+id, name: qs[0]?.subject_name || '', count: qs.length };
+    });
+    lastUpdated = new Date();
+    state.screen = 'home';
+  } catch(e) {
+    state.screen = 'error'; state.errorMsg = e.message;
+  }
+  render();
+}
+
+async function syncFromNeroon() {
+  state.syncStatus = 'Sincronizando con Neroon...';
+  render();
+  try {
+    const headers = {};
+    let syncSecret = localStorage.getItem('syncSecret') || '';
+    if (!syncSecret) {
+      syncSecret = prompt('Clave de sincronizacion, si configuraste SYNC_SECRET en Netlify. Si no, deja vacio.') || '';
+      if (syncSecret) localStorage.setItem('syncSecret', syncSecret);
+    }
+    if (syncSecret) headers['X-Sync-Secret'] = syncSecret;
+
+    const res = await fetch('/.netlify/functions/sync-neroon', {
+      method: 'POST',
+      headers
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+    state.syncStatus = `Sincronizadas ${data.uploaded || 0} preguntas de ${data.subjects || 0} asignaturas.`;
+    await loadQuestions();
+  } catch (e) {
+    state.syncStatus = 'Error al sincronizar: ' + e.message;
+    render();
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function startExam(subjectId) {
+  const pool = subjectId ? QUESTIONS.filter(q => q.subject_id === subjectId) : QUESTIONS;
+  const exam = shuffle(pool).slice(0, Math.min(EXAM_SIZE, pool.length)).map(q => ({...q, options: shuffle(q.options)}));
+  state = {...state, screen:'exam', subjectFilter:subjectId||null, examQuestions:exam, currentIdx:0, answers:[], selected:null};
+  render();
+}
+
+function selectOption(idx) {
+  if (state.selected !== null) return;
+  const q = state.examQuestions[state.currentIdx];
+  const opt = q.options[idx];
+  state.selected = opt;
+  state.answers.push({ selected:opt, correct: opt===q.correct_answer, question:q });
+  render();
+}
+
+function next() {
+  if (state.currentIdx+1 >= state.examQuestions.length) { state.screen='results'; render(); return; }
+  state.currentIdx++; state.selected = null; render();
+}
+
+function goHome() { state.screen='home'; render(); }
+function goBrowse(sid) { state.screen='browse'; state.browseSubject=sid||null; state.browsePage=0; render(); }
+function setBrowseSubject(id) { state.browseSubject=id; state.browsePage=0; render(); }
+function browsePage(p) { state.browsePage=p; render(); window.scrollTo(0,0); }
+
+function fmt(d) { return d ? d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) : ''; }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function stripCommunity(name) {
+  return String(name || '').replace(' - ANDALUCÍA','');
+}
+function getMemoryLock(q) {
+  const answer = q.correct_answer || '';
+  const statement = q.statement || '';
+  const normalized = statement.toLowerCase();
+  const cue = answer
+    .replace(/\s+/g, ' ')
+    .split(/[,.:(]/)[0]
+    .trim();
+  if (normalized.includes('no ') || normalized.includes('incorrect')) {
+    return `Candado: si la pregunta pide descartar o detectar lo incorrecto, fija la excepción: "${cue}".`;
+  }
+  if (normalized.includes('ventaja') || normalized.includes('beneficio')) {
+    return `Candado: ventaja = "${cue}". Asocia la palabra clave de la pregunta con ese beneficio concreto.`;
+  }
+  if (normalized.includes('característica') || normalized.includes('propiedad')) {
+    return `Candado: característica clave = "${cue}". Quédate con esa frase como etiqueta mental.`;
+  }
+  if (normalized.includes('qué') || normalized.includes('cual') || normalized.includes('cuál')) {
+    return `Candado: pregunta "${statement.slice(0, 42)}..." -> respuesta "${cue}".`;
+  }
+  return `Candado: cuando aparezca esta idea, busca la respuesta "${cue}".`;
+}
+function renderMemoryLock(q) {
+  return `<div class="memory-lock"><div class="lock-label">Candado de memoria</div><div class="lock-text">${escapeHtml(getMemoryLock(q))}</div></div>`;
+}
+
+function renderLoading() {
+  return `<div class="loading"><div class="spinner"></div><div class="loading-text">Cargando preguntas…</div><div class="loading-sub">Conectando con Supabase</div></div>`;
+}
+function renderError() {
+  return `<div class="loading"><div style="font-size:32px">⚠️</div><div class="loading-text" style="color:var(--red)">Error al cargar</div><div class="loading-sub">${escapeHtml(state.errorMsg)}</div><button class="btn btn-primary" style="margin-top:16px" onclick="loadQuestions()">Reintentar</button></div>`;
+}
+
+function renderHome() {
+  const cards = SUBJECTS.map(s => `<div class="subject-card" onclick="startExam(${s.id})"><div class="name">${escapeHtml(s.short)}</div><div class="count">${s.count} preguntas</div></div>`).join('');
+  return `<div class="fade-in">
+    <div class="header">
+      <div class="refresh-row">
+        <h1>DAW <span>Andalucía</span> · Tests</h1>
+        <button class="refresh-btn" onclick="loadQuestions()" title="Actualizar">↻</button>
+        <span class="last-updated">${lastUpdated ? 'actualizado '+fmt(lastUpdated) : ''}</span>
+      </div>
+      <div class="breadcrumb">${QUESTIONS.length} preguntas · ${SUBJECTS.length} asignaturas</div>
+    </div>
+    <div class="section-title">Por asignatura (40 aleatorias)</div>
+    <div class="subject-grid">${cards}</div>
+    <div class="subject-all" onclick="startExam(null)"><span>Todas las asignaturas mezcladas</span><strong>40 ALEATORIAS →</strong></div>
+    <div class="divider"></div>
+    <div class="section-title">Explorar preguntas</div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="goBrowse(null)">Ver todas las preguntas →</button>
+      <button class="btn btn-ghost" onclick="syncFromNeroon()">Sincronizar Neroon</button>
+    </div>
+    ${state.syncStatus ? `<div class="breadcrumb" style="margin-top:14px">${escapeHtml(state.syncStatus)}</div>` : ''}
+  </div>`;
+}
+
+function renderExam() {
+  const q = state.examQuestions[state.currentIdx];
+  const total = state.examQuestions.length;
+  const idx = state.currentIdx;
+  const ok = state.answers.filter(a=>a.correct).length;
+  const ko = state.answers.filter(a=>!a.correct).length;
+  const keys = ['A','B','C'];
+  const optHtml = q.options.map((opt,i) => {
+    let cls = 'option';
+    if (state.selected !== null) {
+      cls += ' disabled';
+      if (opt === q.correct_answer) cls += ' correct';
+      else if (opt === state.selected) cls += ' wrong';
+    }
+    return `<button class="${cls}" onclick="selectOption(${i})"><span class="key">${keys[i]}</span><span>${escapeHtml(opt)}</span></button>`;
+  }).join('');
+  const fb = state.selected !== null
+    ? `<div class="feedback ${state.selected===q.correct_answer?'correct-fb':'wrong-fb'}">${state.selected===q.correct_answer?'✓ Correcto':'✗ Incorrecto — '+escapeHtml(q.correct_answer)}</div>${renderMemoryLock(q)}` : '';
+  return `<div class="fade-in">
+    <div class="header"><h1>DAW <span>Andalucía</span></h1><div class="breadcrumb">${escapeHtml(stripCommunity(q.subject_name))}</div></div>
+    <div class="progress-label"><span>${idx+1} / ${total}</span><span class="score-live"><span class="ok">${ok} ✓</span> &nbsp; <span class="ko">${ko} ✗</span></span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(idx/total*100)}%"></div></div>
+    <div class="question-text">${escapeHtml(q.statement)}</div>
+    <div class="options">${optHtml}</div>
+    ${fb}
+    <div class="actions" style="margin-top:20px">
+      ${state.selected !== null ? `<button class="btn btn-primary" onclick="next()">${idx+1===total?'Ver resultados →':'Siguiente →'}</button>` : ''}
+      <button class="btn btn-ghost" onclick="goHome()">Abandonar</button>
+    </div>
+  </div>`;
+}
+
+function renderResults() {
+  const ok = state.answers.filter(a=>a.correct).length;
+  const total = state.answers.length;
+  const pct = Math.round(ok/total*100);
+  const pass = pct >= 50;
+  const wrongAnswers = state.answers.filter(a=>!a.correct);
+  const rightAnswers = state.answers.filter(a=>a.correct);
+  const renderReviewItem = (a, showYourAnswer) => `
+    <div class="review-item">
+      <div class="q">${escapeHtml(a.question.statement)}</div>
+      ${showYourAnswer ? `<div class="your"><span class="label">TU RESP.</span>${escapeHtml(a.selected)}</div>` : ''}
+      <div class="right"><span class="label">CORRECTA</span>${escapeHtml(a.question.correct_answer)}</div>
+      <div class="lock-mini"><span class="label">CANDADO</span>${escapeHtml(getMemoryLock(a.question))}</div>
+    </div>`;
+  const wrongItems = wrongAnswers.map(a=>renderReviewItem(a, true)).join('');
+  const rightItems = rightAnswers.map(a=>renderReviewItem(a, false)).join('');
+  return `<div class="fade-in">
+    <div class="results-score">
+      <div class="score-big">${ok}<span class="denom"> /${total}</span></div>
+      <div class="score-label">${pct}% de respuestas correctas</div>
+      <div class="score-grade ${pass?'grade-pass':'grade-fail'}">${pass?'APROBADO':'SUSPENDIDO'}</div>
+    </div>
+    <div class="actions" style="justify-content:center;margin-bottom:32px">
+      <button class="btn btn-primary" onclick="startExam(${state.subjectFilter||'null'})">Repetir →</button>
+      <button class="btn btn-ghost" onclick="goHome()">Inicio</button>
+    </div>
+    ${wrongItems ? `<div class="divider"></div><div class="section-title">Incorrectas (${wrongAnswers.length})</div><div class="review-list">${wrongItems}</div>` : '<div style="text-align:center;color:var(--green);font-family:var(--mono);font-size:13px">¡Sin errores! 🎉</div>'}
+    ${rightItems ? `<div class="divider"></div><div class="section-title">Correctas (${rightAnswers.length})</div><div class="review-list">${rightItems}</div>` : ''}
+  </div>`;
+}
+
+function renderBrowse() {
+  const filtered = state.browseSubject ? QUESTIONS.filter(q=>q.subject_id===state.browseSubject) : QUESTIONS;
+  const start = state.browsePage * PAGE_SIZE;
+  const items = filtered.slice(start, start+PAGE_SIZE);
+  const filterBtns = [
+    `<button class="filter-btn ${!state.browseSubject?'active':''}" onclick="setBrowseSubject(null)">Todas</button>`,
+    ...SUBJECTS.map(s=>`<button class="filter-btn ${state.browseSubject===s.id?'active':''}" onclick="setBrowseSubject(${s.id})">${escapeHtml(s.short)}</button>`)
+  ].join('');
+  const qs = items.map(q=>`
+    <div class="browse-item">
+      <div class="subj-tag">${escapeHtml(stripCommunity(q.subject_name))}</div>
+      <div class="q">${escapeHtml(q.statement)}</div>
+      <div class="opts">${q.options.map(o=>`<div class="opt-row ${o===q.correct_answer?'correct-opt':''}">${o===q.correct_answer?'✓ ':''}${escapeHtml(o)}</div>`).join('')}</div>
+    </div>`).join('');
+  return `<div class="fade-in">
+    <div class="header"><h1>DAW <span>Andalucía</span> · Banco</h1><div class="breadcrumb">${filtered.length} preguntas · mostrando ${start+1}–${Math.min(start+PAGE_SIZE,filtered.length)}</div></div>
+    <div class="browse-filters">${filterBtns}</div>
+    ${qs}
+    <div class="actions" style="justify-content:space-between;margin-top:20px">
+      <button class="btn btn-ghost" onclick="goHome()">← Inicio</button>
+      <div style="display:flex;gap:8px">
+        ${state.browsePage>0?`<button class="btn btn-ghost" onclick="browsePage(${state.browsePage-1})">← Anterior</button>`:''}
+        ${start+PAGE_SIZE<filtered.length?`<button class="btn btn-primary" onclick="browsePage(${state.browsePage+1})">Siguiente →</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  switch(state.screen) {
+    case 'loading': app.innerHTML = renderLoading(); break;
+    case 'error':   app.innerHTML = renderError();   break;
+    case 'home':    app.innerHTML = renderHome();    break;
+    case 'exam':    app.innerHTML = renderExam();    break;
+    case 'results': app.innerHTML = renderResults(); break;
+    case 'browse':  app.innerHTML = renderBrowse();  break;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (state.screen !== 'exam') return;
+  const q = state.examQuestions[state.currentIdx];
+  if (state.selected === null) {
+    if (e.key==='1'||e.key==='a') selectOption(0);
+    if (e.key==='2'||e.key==='b') selectOption(1);
+    if (e.key==='3'||e.key==='c') selectOption(2);
+  } else {
+    if (e.key===' '||e.key==='Enter') { e.preventDefault(); next(); }
+  }
+});
+
+loadQuestions();
+</script>
+</body>
+</html>
