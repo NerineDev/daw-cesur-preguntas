@@ -68,6 +68,9 @@
   .score-grade { display: inline-block; margin-top: 16px; padding: 4px 14px; border-radius: 20px; font-family: var(--mono); font-size: 12px; font-weight: 500; }
   .grade-pass { background: var(--green-soft); color: var(--green); }
   .grade-fail { background: var(--red-soft); color: var(--red); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 24px 0 18px; }
+  .tab-btn { padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: var(--sans); font-size: 13px; cursor: pointer; }
+  .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   .review-list { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; }
   .review-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
   .review-item .q { font-size: 13px; margin-bottom: 8px; line-height: 1.4; }
@@ -111,7 +114,7 @@ const EXAM_SIZE = 40;
 const PAGE_SIZE = 20;
 
 let QUESTIONS = [], SUBJECTS = [], lastUpdated = null;
-let state = { screen:'loading', subjectFilter:null, examQuestions:[], currentIdx:0, answers:[], selected:null, browsePage:0, browseSubject:null, syncStatus:null, importStatus:null, openNotes:{} };
+let state = { screen:'loading', subjectFilter:null, examQuestions:[], currentIdx:0, answers:[], selected:null, browsePage:0, browseSubject:null, syncStatus:null, importStatus:null, openNotes:{}, resultsTab:'wrong' };
 
 async function loadQuestions() {
   state.screen = 'loading'; render();
@@ -249,6 +252,11 @@ function hasText(value) {
 function toggleNotes(key) {
   state.openNotes[key] = !state.openNotes[key];
   render();
+}
+function setResultsTab(tab) {
+  state.resultsTab = tab;
+  render();
+  window.scrollTo(0, 0);
 }
 function renderHelpers(q, context) {
   const truco = cleanCell(q.truco);
@@ -392,6 +400,7 @@ function renderResults() {
   const pass = pct >= 50;
   const wrongAnswers = state.answers.filter(a=>!a.correct);
   const rightAnswers = state.answers.filter(a=>a.correct);
+  if (wrongAnswers.length === 0 && state.resultsTab === 'wrong') state.resultsTab = 'right';
   const renderReviewItem = (a, showYourAnswer) => `
     <div class="review-item">
       <div class="q">${escapeHtml(a.question.statement)}</div>
@@ -401,6 +410,10 @@ function renderResults() {
     </div>`;
   const wrongItems = wrongAnswers.map(a=>renderReviewItem(a, true)).join('');
   const rightItems = rightAnswers.map(a=>renderReviewItem(a, false)).join('');
+  const activeItems = state.resultsTab === 'right' ? rightItems : wrongItems;
+  const activeEmpty = state.resultsTab === 'right'
+    ? '<div style="text-align:center;color:var(--muted);font-family:var(--mono);font-size:13px">No hay correctas.</div>'
+    : '<div style="text-align:center;color:var(--green);font-family:var(--mono);font-size:13px">¡Sin errores! 🎉</div>';
   return `<div class="fade-in">
     <div class="results-score">
       <div class="score-big">${ok}<span class="denom"> /${total}</span></div>
@@ -411,8 +424,12 @@ function renderResults() {
       <button class="btn btn-primary" onclick="startExam(${state.subjectFilter||'null'})">Repetir →</button>
       <button class="btn btn-ghost" onclick="goHome()">Inicio</button>
     </div>
-    ${wrongItems ? `<div class="divider"></div><div class="section-title">Incorrectas (${wrongAnswers.length})</div><div class="review-list">${wrongItems}</div>` : '<div style="text-align:center;color:var(--green);font-family:var(--mono);font-size:13px">¡Sin errores! 🎉</div>'}
-    ${rightItems ? `<div class="divider"></div><div class="section-title">Correctas (${rightAnswers.length})</div><div class="review-list">${rightItems}</div>` : ''}
+    <div class="divider"></div>
+    <div class="tabs">
+      <button class="tab-btn ${state.resultsTab==='wrong'?'active':''}" onclick="setResultsTab('wrong')">Incorrectas (${wrongAnswers.length})</button>
+      <button class="tab-btn ${state.resultsTab==='right'?'active':''}" onclick="setResultsTab('right')">Correctas (${rightAnswers.length})</button>
+    </div>
+    <div class="review-list">${activeItems || activeEmpty}</div>
   </div>`;
 }
 
